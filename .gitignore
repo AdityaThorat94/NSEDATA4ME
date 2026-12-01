@@ -4,6 +4,7 @@
 !/data/actions/
 /data/actions/*
 !/data/actions/manual_overrides.csv
+/exports/
 
 # Python
 .venv/

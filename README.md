@@ -64,9 +64,67 @@ px = load_wide("close", start_date="2015-01-01")   # date x symbol, adjusted, in
 
 ## 2. How the system works
 
-### 2.1 The big picture
+### 2.1 Quick flow when you run `sync.py`
 
-The system has seven stages. Each stage is one Python module.
+Think of `sync.py` as the coordinator: it calls the other modules in order, and they turn NSE
+reports into files that the loader can read.
+
+```mermaid
+flowchart TD
+    A["Run sync.py"] --> B{"Is the data snapshot already present?"}
+    B -->|"No (first run)"| C["bootstrap.py fetches the data branch"]
+    B -->|"Yes"| D["config.py supplies paths and settings"]
+    C --> D
+    D --> E["storage.py reads sync state and opens the data stores"]
+    E --> F["scraper.py downloads NSE reports into data/raw/"]
+    F --> G["pipeline.py coordinates each day's processing"]
+    G --> H["parsers.py turns reports into standard tables"]
+    H --> I["symbol_master.py matches symbols to securities"]
+    I --> J["storage.py writes prices and indices as Parquet"]
+    J --> K["adjuster.py updates corporate actions and price factors"]
+    K --> L["breadth.py rebuilds market breadth"]
+    L --> M["sync.py saves sync state and run status"]
+    M --> N["loader.py reads the finished data for your analysis"]
+    M --> O["healthcheck.py checks freshness and consistency"]
+    J --> P["publish_data.py can publish a snapshot to the data branch"]
+    K --> P
+    L --> P
+```
+
+In plain language:
+
+1. **Start and prepare:** `sync.py` checks the existing sync state. On a fresh clone,
+   `bootstrap.py` downloads the processed starting snapshot once. `config.py` tells the modules
+   where files live and which NSE formats/settings to use.
+2. **Download:** `scraper.py` fetches the missing daily reports and saves the originals under
+   `data/raw/`. It also gets calendar and corporate-action information from NSE.
+3. **Read and identify:** `pipeline.py` sends the reports to `parsers.py`, which standardizes
+   them. `symbol_master.py` determines which company each row belongs to, including symbol
+   changes.
+4. **Save and adjust:** `storage.py` writes prices and indices to Parquet files. `adjuster.py`
+   updates corporate actions and recalculates adjusted-price factors.
+5. **Finish the sync:** `breadth.py` rebuilds market breadth. `sync.py` updates `data/meta.json`
+   and records the run outcome in `data/logs/`.
+6. **Use or check the result:** your analysis calls `loader.py`. `healthcheck.py` checks whether
+   the database is current and internally consistent. A maintainer can use `publish_data.py` to
+   publish a processed snapshot; it is not part of a normal sync.
+
+The main data files are:
+
+| Location | What it contains |
+|---|---|
+| `data/raw/` | Original downloaded NSE reports |
+| `data/store/` | One Parquet price-history file per security |
+| `data/indices/` | Parquet index histories |
+| `data/actions/` | Corporate-action data and manual corrections |
+| `data/breadth/` | Calculated market breadth |
+| `data/meta.json` | Last synced date, calendar, and recovery state |
+| `data/logs/` | Sync status, warnings, and review reports |
+
+Tests under `tests/` use local fixtures and fakes to check these modules without downloading live
+reports.
+
+**Overall data pipeline:** the system has seven stages, each handled by a Python module.
 
 ```mermaid
 flowchart LR
