@@ -472,6 +472,15 @@ nifty = load_index("Nifty 50")                               # OHLC + P/E, P/B, 
 acts = load_actions("IRCTC", adjusting_only=True)
 ```
 
+Export market breadth rows for an inclusive date range to CSV:
+
+```powershell
+.venv\Scripts\python export_breadth.py 2024-01-01 2024-12-31
+```
+
+By default, the CSV is written to `exports/`. Pass `--output path\to\file.csv` to choose a
+different output path.
+
 To add the repository to the Python path permanently, put a `.pth` file in your other virtual
 environment:
 
