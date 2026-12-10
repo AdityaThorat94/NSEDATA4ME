@@ -41,3 +41,17 @@ The output contains one row per index per trading day, with these columns:
 Index OHLC values are the NSE index values as stored; the stock split/bonus adjustments do not apply to indices. If an index name is not recognized, the command reports it and points you to `--list-indices`. A valid date range with no available observations produces a CSV with headers and no data rows.
 
 To choose a fixed output path instead, add `--output exports/indices_demo.csv`. That exact file is overwritten on subsequent runs.
+
+## Maintain the combined V2 exports
+
+The combined command uses the four fixed indices listed in `indices_breadth.csv` and maintains
+`exports/breadth_v2.csv` and `exports/indices_v2.csv`. Run it from the repository folder:
+
+```powershell
+.venv\Scripts\python export_indices_breadth_v2.py
+```
+
+Answer **no** to append each file's missing dates through today. On the first run, both files start
+with data from 2026-11-01 through 2026-11-27; later runs continue after each file's latest date.
+Answer **yes** to replace both files, then enter one shared start and end date. The date prompts
+default to the initial 2026-11-01 through 2026-11-27 range.
