@@ -5,3 +5,4 @@ numpy>=1.26
 requests>=2.31
 python-dateutil>=2.9
 tqdm>=4.66
+openpyxl>=3.1

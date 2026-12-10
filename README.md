@@ -481,6 +481,29 @@ Export market breadth rows for an inclusive date range to CSV:
 By default, the CSV is written to `exports/`. Pass `--output path\to\file.csv` to choose a
 different output path.
 
+### 4.2 Market-cap EMA breadth
+
+Put the semiannual AMFI market-cap workbooks in `Market Cap - AMFI/`, then run:
+
+```powershell
+.venv\Scripts\python market_cap_ema.py
+```
+
+The script writes three files under `exports/`:
+
+* `market_cap_classifications.csv`: historical top-750 classifications, effective in the
+  half-year after each report period.
+* `market_cap_latest_750.csv`: the latest report's 750 ranked companies, including local price
+  store matches where available.
+* `market_cap_ema_breadth.csv`: daily percentages of classified stocks above their 200-day EMA.
+
+Ranks 1–100 are large-cap, 101–250 mid-cap, 251–500 small-cap, and 501–750 micro-cap for this
+analysis (the last bucket is a custom subdivision of AMFI's small-cap ranks). EMA uses adjusted
+close and requires 200 price observations. Each daily percentage uses only classified stocks with
+both a price and a valid EMA that day; unmatched AMFI tickers are retained in the classification
+CSV but do not enter the percentage. Use `--classifications-only` to refresh the two ranking CSVs
+without recalculating the EMA series, or `--compute-only` to use the existing classification CSV.
+
 To add the repository to the Python path permanently, put a `.pth` file in your other virtual
 environment:
 
@@ -490,7 +513,7 @@ environment:
 
 NOTE: To read the data, you need only `pandas`, `pyarrow` and `numpy`.
 
-### 4.2 Functions
+### 4.3 Functions
 
 | Function | Result |
 |---|---|
@@ -503,7 +526,7 @@ NOTE: To read the data, you need only `pandas`, `pyarrow` and `numpy`.
 | `list_symbols(include_delisted=True, include_sme=False)` | The symbol master: key, symbol, ISIN, status, dates |
 | `list_indices()` | Index names |
 
-### 4.3 Columns
+### 4.4 Columns
 
 | Column | Meaning |
 |---|---|
@@ -520,7 +543,7 @@ NOTE: To read the data, you need only `pandas`, `pyarrow` and `numpy`.
 | `deliv_qty`, `deliv_pct` | Delivered shares and percentage of volume |
 | `adj_factor` | Factor that the loader uses for the adjustment |
 
-### 4.4 Rules for correct backtests
+### 4.5 Rules for correct backtests
 
 * For returns, use `close.shift(1)`. Do not use `prev_close`.
 * To include delisted stocks, keep `include_delisted=True` (the default).
