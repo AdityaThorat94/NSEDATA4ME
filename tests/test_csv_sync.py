@@ -84,3 +84,60 @@ def test_merge_upserts_rows_and_sorts_by_date(tmp_path):
         "2026-12-09",
     ]
     assert exported["advances"].tolist() == [5, 10, 21]
+
+
+def test_market_cap_columns_can_be_imported_and_refreshed(tmp_path):
+    from sync_market_cap_ema_breadth import COLUMNS
+
+    source = tmp_path / "market_cap.csv"
+    output = tmp_path / "staging_market_cap.csv"
+    pd.DataFrame(
+        [
+            {
+                "date": "2018-01-01",
+                "large_cap_above_200_ema_pct": 79.57,
+                "mid_cap_above_200_ema_pct": 92.31,
+                "small_cap_above_200_ema_pct": 81.5,
+                "micro_cap_above_200_ema_pct": 88.63,
+            },
+            {
+                "date": "2018-01-02",
+                "large_cap_above_200_ema_pct": 81.72,
+                "mid_cap_above_200_ema_pct": 90.91,
+                "small_cap_above_200_ema_pct": 80.62,
+                "micro_cap_above_200_ema_pct": 87.68,
+            },
+        ]
+    ).to_csv(source, index=False)
+
+    first = pd.read_csv(source)
+    added, total = merge_csv(first, output, COLUMNS, ["date"])
+    assert (added, total) == (2, 2)
+
+    first.loc[first["date"] == "2018-01-02", "large_cap_above_200_ema_pct"] = 82.0
+    first = pd.concat(
+        [
+            first,
+            pd.DataFrame(
+                [
+                    {
+                        "date": "2018-01-03",
+                        "large_cap_above_200_ema_pct": 82.8,
+                        "mid_cap_above_200_ema_pct": 91.61,
+                        "small_cap_above_200_ema_pct": 80.18,
+                        "micro_cap_above_200_ema_pct": 89.62,
+                    }
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
+    added, total = merge_csv(first, output, COLUMNS, ["date"])
+    exported = pd.read_csv(output)
+
+    assert (added, total) == (1, 3)
+    assert exported["date"].tolist() == [
+        "2018-01-01",
+        "2018-01-02",
+        "2018-01-03",
+    ]
